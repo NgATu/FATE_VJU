@@ -90,13 +90,29 @@ def bo_dau(t):
     return " ".join(str(t or "").split()).lower().translate(_DAU)
 
 
+def hoc_truc_tuyen(s):
+    """O "Hinh thuc" ghi truc tuyen/online VA khong kem "truc tiep".
+
+    Ly do cua tung nhanh: xem domain/nhom_sinh_vien.hoc_truc_tuyen()."""
+    t = bo_dau(s.get("teaching_mode"))
+    if not t or "truc tiep" in t:
+        return False
+    return "truc tuyen" in t or "online" in t
+
+
 def khu_vuc(s):
     """Khu vuc (co so) cua mot lop, dang da chuan hoa. None = khong tinh.
 
-    None cho: o trong (37 lop chua ghi), va "Online" - hoc truc tuyen thi khong
-    ai phai di chuyen, gop no vao la bao vi pham oan."""
+    None cho: o trong (37 lop chua ghi), va hoc truc tuyen - khong ai phai di
+    chuyen, gop no vao la bao vi pham oan.
+
+    Truc tuyen doc o CA HAI o: "Dia diem" ghi Online, hoac "Hinh thuc" ghi truc
+    tuyen. Bieu mau sua lop chi cho chon Dia diem = Hoa Lac / My Dinh / Khac, nen
+    buoi truc tuyen them bang tay luon mang mot co so. Chi doc o Dia diem thi buoi
+    truc tuyen 1 tiet toi Thu 2 cua ECE1001 (Dia diem con ghi Hoa Lac) bi tinh la
+    mot chuyen len Hoa Lac, va giang vien day My Dinh hom do bi bao hai co so."""
     t = bo_dau(s.get("location"))
-    if not t or "online" in t:
+    if not t or "online" in t or hoc_truc_tuyen(s):
         return None
     return t
 
@@ -177,6 +193,27 @@ def loc_theo_khoi_buoi(slots, duration, slots_per_day, khoi):
         return slots
     ra = [x for x in slots if _gon_trong_khoi(x, duration, slots_per_day, khoi)]
     return ra or slots
+
+
+# TIET CUOI cua "ban ngay". Lop do HE THONG chon gio ma keo qua tiet nay thi bi
+# phat trong ham muc tieu (xem _muc_tieu, muc 4): tiet 10-13 chi dung khi ban ngay
+# khong con cho nao khong trung lich sinh vien va khong vuong hai co so.
+#
+# VI SAO: ham muc tieu gom chuyen di cua giang vien nhung khong co muc nao noi ve
+# gio hoc cua sinh vien, nen no don nam lop cua mot khoa vao mot ngay, keo den
+# tiet 13, de giang vien bot mot ngay len co so. Do tren file HK2 2026-2027, pham
+# vi ECE: 4/12 lop he thong xep roi vao tiet 10-13 trong khi khoa do con trong ca
+# ngay Thu 3 va Thu 5. Du lieu that: 101/108 lop da chot gio ket thuc truoc tiet
+# 10, 7 lop con lai la thuc tap va tieng Anh LMS.
+#
+# MEM chu khong CUNG: cat thang tiet 10-13 khoi mien thi lop khong con cho ban
+# ngay se bi day vao o TRUNG LICH SINH VIEN (muc 2) - da do: ECE1004 de len
+# ECE3008 cua cung khoa VJU2025. Ca toi xau hon mot chuyen di, nhung tot hon mot
+# buoi sinh vien phai ngoi hai lop.
+#
+# CHI ap khi HE THONG chon gio, y het KHOI_CA_HOC: gio da chot trong file, gio
+# giao vu ghim tay va khung gio giang vien da khai la quyet dinh cua con nguoi.
+TIET_CUOI_BAN_NGAY = 9
 
 
 def khoa_phai_xep(s):
@@ -453,6 +490,9 @@ def _phat_chuyen_di(chuyen_di, tran_duoi, tran_muc):
     for bools in reversed(chuyen_di):        # tu khu vuc RE nhat di len
         if not bools:
             continue
+        # Khong de tran cua ca muc vuot tran_muc: _muc_tieu nhan tiep len tu do,
+        # vuot la ham muc tieu tran int64.
+        w = min(w, max(1, (tran_muc - tran) // len(bools)))
         phat.append(w * sum(bools))
         tran += w * len(bools)
         # He so cua khu vuc ke tiep: lon hon TAT CA cac muc duoi -> uu tien tuyet
@@ -464,16 +504,22 @@ def _phat_chuyen_di(chuyen_di, tran_duoi, tran_muc):
 
 
 def _muc_tieu(model, so_lop, dat_duoc, vi_pham_kv, max_day_load, vi_pham_sv=(),
-              chuyen_di=()):
-    """Ham muc tieu chung cua ca hai pha, NAM muc uu tien theo THU TU TU DIEN:
+              chuyen_di=(), ca_toi=()):
+    """Ham muc tieu chung cua ca hai pha, SAU muc uu tien theo THU TU TU DIEN:
 
         1. XEP DUOC nhieu buoi nhat  (tuyet doi - khong bao gio danh doi)
         2. It cap lop bat SINH VIEN mot nhom hoc hai cho cung luc nhat
            (xem _rang_buoc_nhom_sinh_vien)
         3. It cap (GV, ngay) bi dinh HAI CO SO nhat   (xem _rang_buoc_khu_vuc)
-        4. It CHUYEN DI nhat cho moi giang vien: Hoa Lac truoc, roi den My Dinh
+        4. It lop do he thong chon gio roi vao CA TOI nhat
+           (xem TIET_CUOI_BAN_NGAY; `ca_toi` = moi lop mot bool)
+        5. It CHUYEN DI nhat cho moi giang vien: Hoa Lac truoc, roi den My Dinh
            (xem _phat_chuyen_di va THU_TU_KHU_VUC)
-        5. Tai cua ngay nang nhat thap nhat - dan deu ra ca tuan
+        6. Tai cua ngay nang nhat thap nhat - dan deu ra ca tuan
+
+    Muc 4 di CHUNG mot thang voi muc 5 trong _phat_chuyen_di, dung o bac dat
+    nhat: them mot muc rieng thi he so cua cac muc tren phong len theo so lop va
+    ham muc tieu cham tran int64 - cung ly le da gop Hoa Lac/My Dinh lam mot.
 
     Viet bang trong so chu khong giai nam lan: he so cua muc tren phai lon hon
     TONG GIA TRI TOI DA ma moi muc duoi cong lai co the dat, thi khong to hop nao
@@ -494,7 +540,7 @@ def _muc_tieu(model, so_lop, dat_duoc, vi_pham_kv, max_day_load, vi_pham_sv=(),
     nhieu hon so lop, va uoc thap thi thu tu tu dien HONG am tham - solver duoc
     phep danh doi mot bac tren de lay nhieu bac duoi."""
     n_kv, n_sv = len(vi_pham_kv), len(vi_pham_sv)
-    tran = so_lop + 1                          # muc 5: max_day_load, he so 1
+    tran = so_lop + 1                          # muc 6: max_day_load, he so 1
 
     # Tran rieng cho muc CHUYEN DI. Moi muc TREN no deu nhan len, nen phai chua
     # cho san: he so cao nhat ~ tran * (n_kv+1) * (n_sv+1), roi con nhan tiep voi
@@ -502,7 +548,8 @@ def _muc_tieu(model, so_lop, dat_duoc, vi_pham_kv, max_day_load, vi_pham_sv=(),
     # _trong_so_giu_cho). CP-SAT tu choi mien vuot 2^62 nen lay do lam moc.
     # Tren du lieu that (294 lop) muc nay can ~2.2e7 con tran cho phep ~4.4e8.
     nhan_len = (n_kv + 1) * (n_sv + 1) * 2 * (so_lop + 1) ** 2
-    phat_di, tran = _phat_chuyen_di(chuyen_di, tran, 2 ** 62 // max(1, nhan_len))
+    bac = ([list(ca_toi)] if ca_toi else []) + list(chuyen_di)
+    phat_di, tran = _phat_chuyen_di(bac, tran, 2 ** 62 // max(1, nhan_len))
 
     w_kv = tran + 1                            # 1 vi pham nang hon moi to hop chuyen di
     tran += w_kv * n_kv
@@ -1032,6 +1079,7 @@ def solve_resident_phase(data, frozen_guest_lessons, forbidden=None, time_limit_
     co_dinh_sv.update({g["id"]: (g["slot"], g.get("duration", p["duration"]))
                        for g in frozen_guest_lessons})
     bien_sv = {}
+    ca_toi = []        # moi lop he thong chon gio: bool "buoi nay keo qua tiet 9"
 
     # Hop GV cua tung nhom hoc chung o pha nay - dai dien mang theo ca nhom (xem
     # solve_guest_phase, cung mot ly le).
@@ -1086,21 +1134,34 @@ def solve_resident_phase(data, frozen_guest_lessons, forbidden=None, time_limit_
         def _loc(ds):
             return loc_theo_khoi_buoi(ds, s["duration"], p["slotsPerDay"], khoi)
 
+        he_thong_chon_gio = False
         if sid in (ghim_tay or {}):
             # Quyet dinh TAY o man TKB - moi nhat nen thang moi thu khac.
             domain_starts = [ghim_tay[sid]]
         elif cam:
             domain_starts = _loc([v for v in own_valid_starts if v not in cam])
+            he_thong_chon_gio = True
         elif ghim_theo_file is not None:
             domain_starts = [ghim_theo_file]
         elif da_khai:
             domain_starts = _loc(list(da_khai))
         else:
             domain_starts = _loc(own_valid_starts)
+            he_thong_chon_gio = True
         if not domain_starts:
             domain_starts = own_valid_starts  # an toan: neu cam het thi bo qua cam
         start = model.NewIntVarFromDomain(cp_model.Domain.FromValues(domain_starts), f"start_{sid}")
         is_placed = model.NewBoolVar(f"placed_{sid}")
+        ban_ngay = [x for x in domain_starts
+                    if x % p["slotsPerDay"] + s["duration"] <= TIET_CUOI_BAN_NGAY]
+        if he_thong_chon_gio and 0 < len(ban_ngay) < len(domain_starts):
+            # Mot chieu la du: muc tieu ep `toi` ve 0, va 0 thi buoi phai nam ban
+            # ngay. Buoi dai hon ca khoi ban ngay (ban_ngay rong) khong bi phat -
+            # no khong con cho nao khac.
+            toi = model.NewBoolVar(f"catoi_{sid}")
+            model.AddLinearExpressionInDomain(
+                start, cp_model.Domain.FromValues(ban_ngay)).OnlyEnforceIf(toi.Not())
+            ca_toi.append(toi)
         interval = model.NewOptionalFixedSizeIntervalVar(start, s["duration"], is_placed, f"iv_{sid}")
 
         # Ngay cua lesson nay = start // slotsPerDay - can 1 IntVar rieng (khong
@@ -1192,7 +1253,7 @@ def solve_resident_phase(data, frozen_guest_lessons, forbidden=None, time_limit_
         model, len(resident_sections),
         dat_duoc=sum(trong_so[sid] * v for sid, v in placed.items()),
         vi_pham_kv=vi_pham_kv, max_day_load=max_day_load, vi_pham_sv=vi_pham_sv,
-        chuyen_di=_theo_thu_tu_khu_vuc(chuyen_di)))
+        chuyen_di=_theo_thu_tu_khu_vuc(chuyen_di), ca_toi=ca_toi))
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit_s
