@@ -16,6 +16,7 @@ import datetime
 import json
 import os
 
+from domain.nguon_gio import bo_sung_cho_ban_cu
 from snapshot import KHOA_INT, save_snapshot
 from state import STATE
 
@@ -124,6 +125,7 @@ def nap_moc():
         if isinstance(data.get(key), dict):
             data[key] = {int(k): v for k, v in data[key].items()}
     data["forced_conflict_teacher_ids"] = set(data.get("forced_conflict_teacher_ids") or [])
+    bo_sung_cho_ban_cu(data)
     STATE["moc_hoan_tac"] = {
         "data": data, "extra": m.get("extra"),
         "overrides": {int(k): v for k, v in (m.get("overrides") or {}).items()},

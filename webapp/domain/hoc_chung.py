@@ -33,7 +33,9 @@ hai man hinh noi hai chuyen khac nhau ve cung mot cap lop:
 import datetime
 
 import scheduler_core as sc
+from domain.nguon_gio import MAY, co_gio_co_dinh
 from domain.time_rules import apply_section_time
+from state import STATE
 
 
 def cac_nhom(data):
@@ -176,6 +178,8 @@ def dong_bo_gio_nhom(data, nhom):
     time_info = gio_dai_dien(data, ds)
     if time_info is None:
         return []
+    nguon = next(data["sections"][sid]["nguon_gio"] for sid in sorted(ds)
+                 if co_gio_co_dinh(data["sections"][sid]))
     doi = []
     for sid in ds:
         s = data["sections"][sid]
@@ -184,7 +188,11 @@ def dong_bo_gio_nhom(data, nhom):
                 and not s.get("time_assumed")):
             continue
         teacher = data["teachers"][(s.get("teacher_ids") or [s["teacher_id"]])[0]]
-        apply_section_time(data, sid, teacher, s["duration"], time_info)
+        apply_section_time(data, sid, teacher, s["duration"], time_info, nguon)
+        if nguon == MAY:
+            STATE["bo_ghim"].add(sid)
+        else:
+            STATE["bo_ghim"].discard(sid)
         doi.append(sid)
     return doi
 

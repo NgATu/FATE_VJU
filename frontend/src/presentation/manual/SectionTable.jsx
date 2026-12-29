@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Lock, LockOpen } from "lucide-react";
 import { Pill } from "@/components/shared/pill";
+import { NGUON_GIO_META } from "../../adapters/nguonGio";
 
 // BANG MIRROR 30 COT cua file Excel ke hoach giang day - trai tim cua man "Du
 // lieu hoc phan". Tach khoi ManualEntryPage vi day la mot khoi tu chung: nhan
@@ -356,7 +357,14 @@ export default function SectionTable({
               <td>{c.language || "—"}</td>
               <td>{c.otherRequirements || "—"}</td>
               <td>{c.notes || "—"}</td>
-              <td><Pill tone={meta.tone}>{meta.label}</Pill></td>
+              <td>
+                <Pill tone={meta.tone}>{meta.label}</Pill>
+                {c.nguonGio && (
+                  <div className="text-muted-foreground mt-0.5 text-[11px]">
+                    {NGUON_GIO_META[c.nguonGio].label}
+                  </div>
+                )}
+              </td>
               <td>
                 {c.scheduleStatus
                   ? (() => {

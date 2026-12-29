@@ -340,6 +340,20 @@ export function AppDataProvider({ children }) {
     },
   ), [runAction, apDungPhanHoi]);
 
+  const doXemTruocThayDoi = useCallback((teacherId, payload) => runAction(
+    () => scheduler.xemTruocThayDoi(teacherId, payload),
+    { errorPrefix: "Không tìm được phương án" },
+  ), [runAction]);
+
+  const doApDungThayDoi = useCallback((id, dongY, ten) => runAction(
+    () => scheduler.apDungThayDoi(id, dongY),
+    {
+      onSuccess: apDungPhanHoi,
+      messageFn: (res) => `Đã áp dụng thay đổi của ${ten} — ${res.changedCount} lớp đổi giờ.`,
+      errorPrefix: "Không áp dụng được thay đổi",
+    },
+  ), [runAction, apDungPhanHoi]);
+
   const addManualCourse = useCallback((payload) => runAction(
     () => scheduler.addManualCourse(payload),
     {
@@ -445,7 +459,7 @@ export function AppDataProvider({ children }) {
     solveGuest, solveResident, doMoveLesson, doClearOverride, doSaveSchedule,
     initManual, doImportPreview, doImportCommit,
     doLecturersPreview, doLecturersCommit, doChotCourse, doBoChotCourse,
-    addManualTeacher, updateManualTeacher,
+    addManualTeacher, updateManualTeacher, doXemTruocThayDoi, doApDungThayDoi,
     addManualCourse, updateManualCourse,
     addManualSection, updateManualSection, deleteManualSection, doClearManualTimes,
     doHocChung, doBoHocChung, doHoanTac, doBoQua,

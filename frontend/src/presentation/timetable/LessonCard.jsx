@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PROBLEM_META } from "../../adapters/problemInbox";
+import { NGUON_GIO_META } from "../../adapters/nguonGio";
 
 const FALLBACK_COLOR = {
   GUEST: { bg: "#fffbeb", border: "#f59e0b", text: "#92400e" },
@@ -295,6 +296,8 @@ const LessonCard = memo(function LessonCard({
                           Chưa có khung giờ nào được báo cho buổi này — giờ đang thấy trên lưới là do
                           thuật toán tự chọn trong cả tuần, chưa phải giờ điều phối viên xác nhận.
                         </>
+                      ) : p.type === "NGOAI_KHUNG" ? (
+                        p.detail
                       ) : (
                         <>
                           {other.length > 0 && (
@@ -362,7 +365,7 @@ const LessonCard = memo(function LessonCard({
           {lesson.override && (
             <div className={`tt-pin-box ${lesson.override.problem ? "warn" : ""}`}>
               <div className="tt-pin-head">
-                <span aria-hidden="true">📌</span> Đã ghim (sửa tay)
+                <span aria-hidden="true">📌</span> Đã ghim — {NGUON_GIO_META[lesson.override.nguonGio]?.label}
                 {lesson.override.pinFailed && <span className="tt-pin-failed">— bị bỏ lại khi giải lại</span>}
               </div>
               {lesson.override.reason && <div className="tt-pin-reason">“{lesson.override.reason}”</div>}

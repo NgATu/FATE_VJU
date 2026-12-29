@@ -10,6 +10,7 @@ lam xe dich mon da chot.
 import datetime
 
 from domain.hoc_chung import thanh_vien
+from domain.nguon_gio import KHOA, MAY, TAY, khong_xep_duoc, nguon_dang_hien
 from domain.time_rules import apply_section_time
 from state import KHONG_TRUYEN, STATE
 
@@ -25,6 +26,8 @@ def slot_dang_hien(data, sid):
         for l in (res or {}).get("lessons") or []:
             if l["id"] == sid:
                 return l["slot"]
+    if sid in STATE["bo_ghim"] and khong_xep_duoc(sid):
+        return None
     if not (data["sections"][sid].get("time_assumed")):
         return data["sections"][sid].get("original_slot")
     return None
@@ -129,13 +132,15 @@ def chot_hoc_phan(data, course_id, nguoi, ghi_chu):
         truoc[str(s["id"])] = {
             "day": s.get("day"), "periodStart": s.get("period_start"),
             "periodEnd": s.get("period_end"), "timeAssumed": bool(s.get("time_assumed")),
+            "nguonGio": s.get("nguon_gio"),
         }
+        nguon = KHOA if nguon_dang_hien(data, s["id"]) == KHOA else TAY
         day, period0 = divmod(slot, slots_per_day)
         teacher = data["teachers"][s["teacher_id"]]
         apply_section_time(data, s["id"], teacher, s["duration"], {
             "day": day, "period_start": period0 + 1,
             "period_end": period0 + s["duration"],
-        })
+        }, nguon)
         STATE["overrides"][s["id"]] = {
             "slot": slot, "reason": "Đã chốt lịch học phần", "problem": None,
         }
@@ -154,7 +159,8 @@ def chot_hoc_phan(data, course_id, nguoi, ghi_chu):
 def bo_chot_hoc_phan(data, course_id):
     """Mo lai mot hoc phan da chot: go ghim va TRA GIO VE dung trang thai truoc
     khi chot (xem `truoc` trong chot_hoc_phan). Lop von chua co gio quay lai
-    "de he thong tu xep"; lop von co gio chot tu file giu nguyen gio do."""
+    "de he thong tu xep"; lop von co gio chot tu file giu nguyen gio do; lop von do
+    may xep giu nguyen cho nhung lan giai sau duoc xep lai."""
     course = data["courses"][course_id]
     chot = course.get("chot") or {}
     truoc = chot.get("truoc") or {}
@@ -171,6 +177,9 @@ def bo_chot_hoc_phan(data, course_id):
             apply_section_time(data, s["id"], teacher, s["duration"], {
                 "day": cu["day"], "period_start": cu["periodStart"],
                 "period_end": cu["periodEnd"],
-            })
-            STATE["bo_ghim"].discard(s["id"])
+            }, cu["nguonGio"])
+            if cu["nguonGio"] == MAY:
+                STATE["bo_ghim"].add(s["id"])
+            else:
+                STATE["bo_ghim"].discard(s["id"])
     course.pop("chot", None)

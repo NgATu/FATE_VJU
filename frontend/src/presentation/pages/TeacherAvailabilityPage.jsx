@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { GraduationCap, Plus, TriangleAlert, Upload } from "lucide-react";
+import { CalendarClock, GraduationCap, Plus, TriangleAlert, Upload } from "lucide-react";
 import { useAppData } from "../../context/AppDataContext";
 import TeacherEditDrawer from "../manual/TeacherEditDrawer";
+import ThayDoiDialog from "../manual/ThayDoiDialog";
 import ImportLecturersDialog from "../manual/ImportLecturersDialog";
 import { ListSearch } from "@/components/shared/list-search";
 import { FilterSelect } from "@/components/shared/filter-select";
@@ -56,6 +57,7 @@ export default function TeacherAvailabilityPage({ role }) {
   const [orgFilter, setOrgFilter] = useState("");
   const [drawerId, setDrawerId] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [thayDoiId, setThayDoiId] = useState(null);
 
   const meta = LOAI[loai];
   const canEdit = role !== "viewer";
@@ -223,12 +225,13 @@ export default function TeacherAvailabilityPage({ role }) {
                 <TableHead className="text-right">Tiết/tuần</TableHead>
                 <TableHead>Giờ có thể dạy</TableHead>
                 <TableHead>Nguồn phân loại</TableHead>
+                {canEdit && <TableHead />}
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-muted-foreground py-6 text-center">
+                  <TableCell colSpan={canEdit ? 10 : 9} className="text-muted-foreground py-6 text-center">
                     Không có giảng viên {meta.nhan} nào khớp.
                   </TableCell>
                 </TableRow>
@@ -270,6 +273,21 @@ export default function TeacherAvailabilityPage({ role }) {
                         <Pill tone="amber">đoán từ ô đơn vị</Pill>
                       )}
                     </TableCell>
+                    {canEdit && (
+                      <TableCell className="text-right">
+                        {lop.length > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={loading}
+                            onClick={(e) => { e.stopPropagation(); setThayDoiId(t.id); }}
+                          >
+                            <CalendarClock className="size-4" />
+                            Có thay đổi
+                          </Button>
+                        )}
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}
@@ -289,6 +307,13 @@ export default function TeacherAvailabilityPage({ role }) {
           teacher={drawerTeacher}
           classes={lopTheoGv.get(drawerId) || []}
           onClose={() => setDrawerId(null)}
+        />
+      )}
+
+      {thayDoiId != null && (
+        <ThayDoiDialog
+          teacher={(data.teachers || []).find((t) => t.id === thayDoiId)}
+          onClose={() => setThayDoiId(null)}
         />
       )}
 

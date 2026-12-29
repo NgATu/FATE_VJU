@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 // allowEmpty: cho phep LUU danh sach rong. Mac dinh tat vi o man "Khung giờ đã
 // báo" nop rong la vo nghia (khong con lua chon nao de solver xep). Rieng trang
 // "Giờ rảnh GV" thi can bat: giao vu phai xoa duoc gio da khai nham cua 1 GV.
+// onChange(slots): bao moi thay doi ra ngoai, cho man tu co nut luu cua no - khong
+// truyen onSave thi luoi khong ve nut luu va nhan "chưa lưu".
 // teachingSlots: cac o giang vien DANG THUC SU DAY, suy tu cac lop da chot gio.
 // Hien mau khac (xanh nhat, dau cham) va KHONG tick san: day la BANG CHUNG "day
 // duoc luc nay", con o tick xanh dam la gio DA KHAI - von la GIOI HAN CUNG khi
@@ -38,6 +40,7 @@ export default function SubmissionWindowGrid({
   readOnly = false,
   allowEmpty = false,
   saveLabel,
+  onChange,
 }) {
   const [grid, setGrid] = useState({});
   // Keo chuot quet mot VUNG CHU NHAT: giao vu thuong ranh nguyen buoi ("T2-T6
@@ -51,6 +54,12 @@ export default function SubmissionWindowGrid({
   useEffect(() => {
     setGrid(windowSlotsToSelectedCellsMap(initialSlots, slotsPerDay));
   }, [initialSlots, slotsPerDay]);
+
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    onChangeRef.current?.(submissionToWindowSlots(grid, slotsPerDay));
+  }, [grid, slotsPerDay]);
 
   // Set de tra cuu nhanh trong lucRender tung o.
   const dangDay = useMemo(() => new Set(teachingSlots), [teachingSlots]);
@@ -190,7 +199,7 @@ export default function SubmissionWindowGrid({
           </span>
         )}
         <span className="ml-auto inline-flex items-center gap-2">
-          {dirty && (
+          {dirty && onSave && (
             <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700">
               chưa lưu
             </span>
@@ -263,7 +272,7 @@ export default function SubmissionWindowGrid({
                 Hủy
               </Button>
             )}
-            {!disabled && (
+            {!disabled && onSave && (
               <Button
                 type="button"
                 size="sm"

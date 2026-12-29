@@ -85,6 +85,19 @@ py kiem_tra_pham_vi.py FTH VJU2026 VJU2025 VJU2024      # chỉ định CTĐT ×
 Chạy lại sau mỗi lần nâng `ortools` — mô hình CP-SAT ở `scheduler_core.py` là chỗ
 dễ vỡ nhất khi lên bản mới.
 
+## Kiểm tra "nguồn giờ" và "Có thay đổi"
+
+Mỗi giờ thuộc một trong ba nguồn: khoa đăng ký, người dùng ghim, máy xếp
+(`domain/nguon_gio.py`). Giải lại chỉ được đổi giờ máy xếp, kể cả sau khi lưu và mở lại
+phần mềm. Nút "Có thay đổi" của từng giảng viên (`domain/thay_doi.py`) tìm phương án đổi
+ít lớp nhất, cho xem trước rồi mới ghi. Bài kiểm tự dựng dữ liệu nhỏ trong thư mục tạm,
+không đụng dữ liệu thật:
+
+```
+cd webapp
+py kiem_tra_thay_doi.py
+```
+
 ## Kiểm tra "không trùng lịch sinh viên"
 
 Một **nhóm sinh viên** là một cặp (CTĐT, Khóa) — `FTH/VJU2023` — và một người

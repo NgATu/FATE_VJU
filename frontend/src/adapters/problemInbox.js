@@ -30,6 +30,7 @@ export const PROBLEM_TYPE = {
   UNPLACED: "UNPLACED", // CP-SAT khong xep duoc, khong do cap dung gio nao
   MISSING_HOURS: "MISSING_HOURS", // chua co khung gio cu the
   KHAC_CO_SO: "KHAC_CO_SO", // 1 GV bi xep ca hai co so trong cung mot ngay
+  NGOAI_KHUNG: "NGOAI_KHUNG", // buoi nam ngoai khung gio giang vien da khai
   DI_LAI: "DI_LAI", // 1 GV phai len CUNG mot co so qua nhieu ngay trong tuan
 };
 
@@ -97,6 +98,12 @@ export const PROBLEM_META = {
     cls: "clash",
     severity: 1,
     fix: "Dồn về một cơ sở: đổi giờ một buổi sang ngày khác, hoặc đổi địa điểm",
+  },
+  NGOAI_KHUNG: {
+    label: "Ngoài giờ giảng viên dạy được",
+    cls: "clash",
+    severity: 1,
+    fix: "Mở giảng viên rồi bấm “Có thay đổi” để tìm giờ mới, hoặc sửa khung giờ đã khai",
   },
   DI_LAI: {
     label: "Đi lại nhiều ngày",
@@ -750,6 +757,37 @@ export function buildProblemInbox(data, guestResult, residentResult = null, pend
         `${buoi[0].teacherName} bị xếp ở ${noi.join(" và ")} trong cùng ${DAY_LABELS[day]}` +
         ` — ${buoi.map((l) => `${codeOf(l.id)} (${l.location})`).join(", ")}.` +
         " Hai cơ sở cách nhau rất xa, không di chuyển kịp trong ngày.",
+      coordinators: [],
+    });
+  }
+
+  // --- 4b. Buoi nam NGOAI khung gio giang vien da khai ---
+  // Khai lai khung gio khong tu doi lop da co gio, nen phai noi ra. Van bao khi hoc phan
+  // da chot: giang vien khong den duoc thi gio da cam ket cung hong.
+  for (const t of data?.teachers ?? []) {
+    if (!t.availabilitySlots?.length) continue;
+    const khung = new Set(t.availabilitySlots);
+    const buoi = daXepCuaKhoa
+      .filter((l) => (l.teacherIds?.length ? l.teacherIds : [l.teacherId]).includes(t.id))
+      .filter((l) => Array.from({ length: l.duration || 1 }, (_, k) => l.slot + k)
+        .some((slot) => !khung.has(slot)))
+      .sort((a, b) => a.slot - b.slot);
+    if (buoi.length === 0) continue;
+    const ke = buoi.map((l) => `${codeOf(l.id)} (${slotRangeLabel(l.slot, l.duration || 1, slotsPerDay)})`);
+    const { day } = slotToDayPeriod(buoi[0].slot, slotsPerDay);
+    items.push({
+      id: `${PROBLEM_TYPE.NGOAI_KHUNG}:${t.id}`,
+      type: PROBLEM_TYPE.NGOAI_KHUNG,
+      teacherId: t.id,
+      teacherName: t.name,
+      sectionIds: buoi.map((l) => l.id),
+      sections: buoi.map((l) => ({ ...l, classCode: classCodeById.get(l.id) })),
+      day,
+      when: DAY_LABELS[day],
+      whenShort: buoi.length > 1 ? `${buoi.length} lớp` : `T${day + 2}`,
+      title: t.name,
+      brief: "",
+      detail: `Ngoài khung giờ ${t.name} đã khai: ${ke.join(", ")}.`,
       coordinators: [],
     });
   }
