@@ -6,9 +6,9 @@ from flask import Blueprint, jsonify, request
 from api.common import can_du_lieu, loi, tra_du_lieu
 from domain.chot import khoa_vi_da_chot, slot_dang_hien
 from domain.hoc_chung import thanh_vien
-from domain.luoi import attach_ca_hai, attach_override_metadata, dong_bo_ket_qua
+from domain.luoi import attach_ca_hai, attach_override_metadata
+from domain.luu_luoi import luu_luoi
 from domain.pinning import bo_ghim_ca_nhom, detect_move_conflict
-from domain.time_rules import apply_section_time, overlaps
 from domain.hoan_tac import dat_moc, hoan_tac
 from snapshot import save_snapshot
 from state import DAY_LABELS_VN, STATE
@@ -155,86 +155,17 @@ def api_clear_override(data):
 @bp.post("/api/manual/save-schedule")
 @can_du_lieu
 def api_save_schedule(data):
-    """'Lưu thời khoá biểu': đóng băng kết quả đang xem trên lưới (ghim tay >
-    Giai đoạn 2 > Giai đoạn 1, đúng thứ tự ưu tiên detect_move_conflict/
-    attach_override_metadata dùng) THÀNH dữ liệu chính thức của lớp học phần -
-    ghi lại qua apply_section_time() (hàm nhập tay/import đang dùng, không tự
-    viết lại), để cột Thứ/Tiết BĐ/Tiết KT ở màn 'Dữ liệu học phần' khớp với
-    lưới. Không xoá guestResult/residentResult/overrides - chỉ sao chép giá trị
-    sang sections, màn Thời khoá biểu hiển thị như cũ sau khi lưu."""
+    """'Lưu thời khoá biểu': chép vị trí đang hiện trên lưới thành giờ chính thức
+    của từng lớp (domain/luu_luoi.py) để màn 'Dữ liệu học phần' khớp với lưới."""
     if STATE["guestResult"] is None and STATE["residentResult"] is None:
         return loi("Chưa có kết quả xếp để lưu.")
 
-    slots_per_day = data["params"]["slotsPerDay"]
-
-    lessons_by_id = {}
-    for res in (STATE["guestResult"], STATE["residentResult"]):
-        if res:
-            for l in res["lessons"]:
-                lessons_by_id[l["id"]] = l
-
-    saved_count = 0
-    for sid, s in data["sections"].items():
-        ov = STATE["overrides"].get(sid)
-        slot = ov["slot"] if ov else None
-        if slot is None:
-            lesson = lessons_by_id.get(sid)
-            if lesson is not None:
-                slot = lesson["slot"]
-        if slot is None:
-            continue  # buoi chua tung duoc xep/ghim - giu nguyen, khong dung vao
-
-        day, period0 = divmod(slot, slots_per_day)
-        teacher = data["teachers"][s["teacher_id"]]
-        apply_section_time(data, sid, teacher, s["duration"], {
-            "day": day, "period_start": period0 + 1,
-            "period_end": period0 + s["duration"],
-        })
-        saved_count += 1
-
-    # Trang thai lich cho TOAN BO lop (khong chi cac lop vua luu) - quet trung
-    # gio GV tren vi tri THUC vua ghi, dung lai cong thuc overlaps() o time_rules.
-    by_teacher = {}
-    for s in data["sections"].values():
-        if s.get("day") is not None:
-            by_teacher.setdefault(s["teacher_id"], []).append(s)
-
-    problem_ids = set()
-    for group in by_teacher.values():
-        for i in range(len(group)):
-            for j in range(i + 1, len(group)):
-                a, b = group[i], group[j]
-                # HOC CHUNG: hai lop cung nhom la MOT buoi, cung gio la DUNG Y -
-                # khong phai trung gio.
-                if sc.cung_nhom_hoc_chung(data, a["id"], b["id"]):
-                    continue
-                slot_a = a["day"] * slots_per_day + (a["period_start"] - 1)
-                slot_b = b["day"] * slots_per_day + (b["period_start"] - 1)
-                if overlaps(slot_a, a["duration"], slot_b, b["duration"]):
-                    problem_ids.add(a["id"])
-                    problem_ids.add(b["id"])
-
-    problem_count = missing_count = 0
-    for s in data["sections"].values():
-        if s["id"] in problem_ids:
-            s["schedule_status"] = "problem"
-            problem_count += 1
-        elif s.get("day") is None:
-            s["schedule_status"] = "missing"
-            missing_count += 1
-        else:
-            s["schedule_status"] = "scheduled"
-
-    # Gio vua duoc ghi thanh gio CHINH THUC cua lop - dong bo lai luoi de nhan/
-    # ten/giai doan cua tung buoi khop voi ban vua luu (vi tri khong doi: chinh
-    # vi tri dang hien vua duoc sao sang sections).
-    dong_bo_ket_qua(data)
+    dem = luu_luoi(data)
     save_snapshot()
     # Moi lan luu la mot "ban da chot" - ghi moc de nut "Huy thay doi" quay ve
     # duoc dung day (xem domain/hoan_tac.py: dat_moc).
     dat_moc("lần lưu thời khoá biểu")
-    return tra_du_lieu(data, savedCount=saved_count, problemCount=problem_count,
-                       missingCount=missing_count)
+    return tra_du_lieu(data, **dem)
 
 
 @bp.post("/api/manual/hoan-tac")

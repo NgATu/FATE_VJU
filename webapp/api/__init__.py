@@ -20,6 +20,7 @@ from api.manual_section import bp as bp_manual_section
 from api.manual_teacher import bp as bp_manual_teacher
 from api.schedule import bp as bp_schedule
 from api.solve import bp as bp_solve
+from api.thay_doi import bp as bp_thay_doi
 
 _TAT_CA = (
     bp_frontend,   # /, /assets, /favicon.svg, /icons.svg
@@ -32,6 +33,7 @@ _TAT_CA = (
     bp_manual_section, # /api/manual/section
     bp_solve,      # /api/{solve-guest,solve-resident,results}
     bp_schedule,   # /api/{move-lesson,clear-override}, /api/manual/save-schedule
+    bp_thay_doi,   # /api/manual/teacher/<id>/thay-doi/xem-truoc, /api/manual/thay-doi/ap-dung
     bp_chot,       # /api/manual/course/<id>/chot
     bp_hoc_chung,  # /api/manual/hoc-chung
     bp_bo_qua,     # /api/manual/bo-qua

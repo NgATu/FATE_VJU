@@ -38,6 +38,7 @@ import contextlib
 
 import scheduler_core as sc
 from domain.luoi import slot_dang_hien
+from domain.nguon_gio import MAY
 from domain.programs import KHOA_SPLIT_RE, tach_phan
 from state import STATE
 
@@ -279,7 +280,7 @@ def _dem_ngoai_pham_vi_bi_doi_gio(result, trong, gio_truoc):
 
 def bo_ghim_bi_pham_vi_giu_lai(data, trong):
     """So lop da bam "Bo ghim" nhung nam NGOAI pham vi - lan giai nay VAN giu
-    nguyen cho cua chung.
+    nguyen cho cua chung. Khong ke lop MAY xep: chung nam trong bo_ghim ma khong ai bam.
 
     Hai y muon nguoc nhau cua cung mot nguoi: "Bo ghim" = cho he thong xep lai lop
     NAY; chon pham vi = dung dong vao lop cua chuong trinh khac. Pham vi thang, vi
@@ -287,7 +288,8 @@ def bo_ghim_bi_pham_vi_giu_lai(data, trong):
     vo hai, con am tham doi gio lop cua chuong trinh khac la pha dung cai ma tinh
     nang nay sinh ra de giu. Doi lai PHAI noi ra, khong duoc im lang."""
     return sum(1 for sid in STATE["bo_ghim"]
-               if sid in data["sections"] and sid not in trong)
+               if sid in data["sections"] and sid not in trong
+               and data["sections"][sid].get("nguon_gio") != MAY)
 
 
 def lop_dung_chung(data, pham_vi, sids):

@@ -12,7 +12,9 @@ Viec DUNG LUOI hien thi tu cac ghim nay nam o domain/luoi.py.
 import contextlib
 
 import scheduler_core as sc
+from domain.chot import gio_doi
 from domain.hoc_chung import thanh_vien
+from domain.nguon_gio import KHOA, MAY, TAY, co_gio_co_dinh
 from domain.time_rules import apply_section_time, overlaps
 from state import STATE
 
@@ -95,6 +97,21 @@ def ghim_theo_gio_form(data, sid, time_info):
     STATE["bo_ghim"].discard(sid)
 
 
+def dat_gio_tu_form(data, sid, teacher, duration, time_info):
+    """Ghi gio tu mot form va ghim theo gio do. Tra ve True neu gio THUC SU doi.
+
+    Form gui lai ca ban ghi, nen sua email cung gui kem gio cu. Gio khong doi thi giu
+    nguyen nguon va trang thai ghim: khong thi sua mot so dien thoai cung bien gio may
+    xep thanh gio nguoi dung ghim."""
+    s = data["sections"][sid]
+    if time_info is not None and not gio_doi(s, time_info):
+        apply_section_time(data, sid, teacher, duration, time_info, s["nguon_gio"])
+        return False
+    apply_section_time(data, sid, teacher, duration, time_info, TAY)
+    ghim_theo_gio_form(data, sid, time_info)
+    return True
+
+
 def lan_gio_sang_nhom(data, sid, time_info):
     """Dat CUNG mot gio cho moi lop HOC CHUNG voi sid. Tra ve cac sid vua doi.
 
@@ -104,8 +121,8 @@ def lan_gio_sang_nhom(data, sid, time_info):
     o gio khac nhau, va lan Giai sau solver ep chung ve cung slot theo mot trong
     hai gio do (khong biet gio nao) roi bao trung voi lop khac.
 
-    Dung apply_section_time + ghim_theo_gio_form y nhu duong sua tay: gio do cung
-    la mot quyet dinh cua con nguoi, chi la ap cho ca nhom."""
+    Dung dat_gio_tu_form y nhu duong sua tay: gio do cung la mot quyet dinh cua con
+    nguoi, chi la ap cho ca nhom."""
     doi = []
     for sid_khac in thanh_vien(data, sid):
         if sid_khac == sid:
@@ -116,8 +133,7 @@ def lan_gio_sang_nhom(data, sid, time_info):
         teacher = data["teachers"].get((s.get("teacher_ids") or [s["teacher_id"]])[0])
         if teacher is None:
             continue
-        apply_section_time(data, sid_khac, teacher, s["duration"], time_info)
-        ghim_theo_gio_form(data, sid_khac, time_info)
+        dat_gio_tu_form(data, sid_khac, teacher, s["duration"], time_info)
         # Gio cu khong con -> "Trang thai lich" het nghia (giong api_manual_clear_times).
         if time_info is None:
             s["schedule_status"] = None
@@ -141,7 +157,8 @@ def bo_ghim_ca_nhom(data, sid):
 
 
 def ghim_gio_da_chot(data):
-    """GHIM moi lop da chot gio trong file vao STATE['overrides'].
+    """GHIM moi lop co gio do CON NGUOI dat (KHOA, TAY) vao STATE['overrides']; lop MAY
+    xep thi dua vao STATE['bo_ghim'] de lan giai sau duoc xep lai.
 
     Ghim la co che manh nhat trong ca hai pha (xem solve_guest_with_overrides va
     ghim_tay_o_giai_doan_2) nen chay "Xep thinh giang"/"Ghep co huu" khong lam
@@ -150,10 +167,13 @@ def ghim_gio_da_chot(data):
     ngay lop nao la gio chot tu file, lop nao do he thong xep.
     """
     STATE["overrides"] = {
-        sid: {"slot": s["original_slot"], "reason": "Giờ đã chốt trong file"}
+        sid: {"slot": s["original_slot"],
+              "reason": "Giờ khoa đăng ký" if s["nguon_gio"] == KHOA else "Giờ người dùng đã ghim"}
         for sid, s in data["sections"].items()
-        if not s.get("time_assumed") and s.get("original_slot") is not None
+        if co_gio_co_dinh(s) and s["nguon_gio"] != MAY
     }
+    STATE["bo_ghim"] = {sid for sid, s in data["sections"].items()
+                        if co_gio_co_dinh(s) and s["nguon_gio"] == MAY}
 
 
 def solve_guest_with_overrides(data, dong_bang=None, uu_tien_giu=None, cap_can_ne=None,
@@ -189,7 +209,7 @@ def solve_guest_with_overrides(data, dong_bang=None, uu_tien_giu=None, cap_can_n
             data["submissions"][sid] = windows
 
 
-def _mien_sau_khi_bo_ghim(data, sid):
+def mien_khi_duoc_xep_lai(data, sid):
     """Mien gio cua mot lop SAU KHI bo ghim: dung y het nhu lop chua bao gio co gio
     trong file - khung DA KHAI cua ca nhom day, chua ai khai thi tu do ca tuan.
 
@@ -200,7 +220,7 @@ def _mien_sau_khi_bo_ghim(data, sid):
     giai nay, khong xoa du lieu file."""
     s = data["sections"][sid]
     giu = {k: s.get(k) for k in ("day", "period_start", "period_end", "original_slot",
-                                 "time_assumed", "availability_assumed")}
+                                 "time_assumed", "availability_assumed", "nguon_gio")}
     giu_sub = data["submissions"].get(sid)
     giu_pending = sid in data["pending_section_ids"]
     try:
@@ -231,7 +251,7 @@ def tam_bo_ghim(data):
     goc_pending = list(data["pending_section_ids"])
     try:
         for sid in sids:
-            data["submissions"][sid] = _mien_sau_khi_bo_ghim(data, sid)
+            data["submissions"][sid] = mien_khi_duoc_xep_lai(data, sid)
         yield
     finally:
         for sid, v in goc.items():

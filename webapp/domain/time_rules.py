@@ -9,6 +9,7 @@ cua luat nay se lech nhau ngay lan sua sau.
 
 import scheduler_core as sc
 from domain.availability import gio_ranh_chung, valid_starts_from_slots
+from domain.nguon_gio import TAT_CA
 from state import DAY_LABELS_VN
 
 
@@ -73,11 +74,12 @@ def parse_class_time(body, slots_per_day, teacher_type=None, enforce_cap=True, n
     return {"day": day, "period_start": p_start, "period_end": p_end}, None
 
 
-def apply_section_time(data, sid, teacher, duration, time_info):
+def apply_section_time(data, sid, teacher, duration, time_info, nguon=None):
     """Cap nhat submissions[sid]/pending_section_ids/original_slot cua 1 lop dua
     theo time_info (None = de he thong tu xep) - dung chung cho tao moi va sua.
     time_info khac None: gio da CHOT, submissions rut ve DUNG 1 slot do (giong 1
     dong Excel co gio parse duoc), bo qua het co che 'khung gio ranh cua GV'.
+    `nguon` BAT BUOC khi co time_info: gio nay do ai dat (xem domain/nguon_gio.py).
     time_info None: xep theo khung gio ranh DA KHAI (/api/manual/teacher) - CA
     thinh giang VA co huu, giao cac khung cua ca nhom (gio_ranh_chung). Chua ai
     khai gi thi tu do ca tuan (danh dau availability_assumed):
@@ -97,15 +99,19 @@ def apply_section_time(data, sid, teacher, duration, time_info):
         data["pending_section_ids"].remove(sid)
 
     if time_info is not None:
+        if nguon not in TAT_CA:
+            raise ValueError(f"Ghi giờ cho lớp {sid} phải khai nguồn {TAT_CA}, nhận {nguon!r}.")
         slot = time_info["day"] * data["params"]["slotsPerDay"] + (time_info["period_start"] - 1)
         s["day"], s["period_start"], s["period_end"] = time_info["day"], time_info["period_start"], time_info["period_end"]
         s["original_slot"] = slot
         s["time_assumed"] = False
+        s["nguon_gio"] = nguon
         data["submissions"][sid] = [slot]
         return
 
     s["day"] = s["period_start"] = s["period_end"] = s["original_slot"] = None
     s["time_assumed"] = True
+    s["nguon_gio"] = None
     s["availability_assumed"] = False
     # Loai lop va gio ranh deu tinh theo CA NHOM dong giang (teachers.loai_lop/
     # availability.gio_ranh_chung), khong chi GV chinh: lop 5 nguoi day thi phai

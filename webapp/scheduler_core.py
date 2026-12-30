@@ -1009,7 +1009,7 @@ def solve_resident_phase(data, frozen_guest_lessons, forbidden=None, time_limit_
     ghim_tay: dict {section_id: slot} - giao vu keo-tha/ghim tay o man TKB.
     bo_ghim: set section_id - giao vu BAM "Bo ghim" o man TKB, tuc noi ro "cho he
     thong xep lai lop nay". Bo qua ghim theo `original_slot` cho cac lop do; app.py
-    lo phan submissions (xem _mien_sau_khi_bo_ghim).
+    lo phan submissions (xem mien_khi_duoc_xep_lai).
 
     uu_tien_giu: tap section_id KHONG DUOC HY SINH de xep duoc lop khac (lop cua
     chuong trinh NGOAI pham vi dang xep) - xem _trong_so_giu_cho().
@@ -1294,7 +1294,8 @@ def solve_resident_phase(data, frozen_guest_lessons, forbidden=None, time_limit_
     unplaced = []
     for s in chua_xep:
         sid = s["id"]
-        ghim = s.get("original_slot") if not s.get("time_assumed") else None
+        ghim = (s.get("original_slot")
+                if not s.get("time_assumed") and sid not in bo_ghim else None)
         tids = set(s.get("teacher_ids") or [s["teacher_id"]])
         # Cac o MA LOP NAY DUOC PHEP nam: gio da chot (1 o), hoac khung GV da khai.
         # Khong co gi ca (chua khai, khong chot) thi khong the chi ra "ai chiem cho"

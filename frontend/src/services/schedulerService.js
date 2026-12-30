@@ -38,6 +38,13 @@ export const lecturersClear = () => apiDelete("/api/manual/lecturers");
 export const getLecturers = () => apiGet("/api/manual/lecturers");
 export const addManualTeacher = (payload) => apiPost("/api/manual/teacher", payload);
 export const updateManualTeacher = (teacherId, payload) => apiPatch(`/api/manual/teacher/${teacherId}`, payload);
+// THAY DOI DOT XUAT cua mot giang vien (bao ban them mot ngay, muon day gon lai): xem
+// truoc phuong an dong vao it lop nhat roi moi ap dung. Xem webapp/domain/thay_doi.py.
+// `payload` = {availability, soNgay, giuNguyen, tranhTrungSinhVien}.
+export const xemTruocThayDoi = (teacherId, payload) =>
+  apiPost(`/api/manual/teacher/${teacherId}/thay-doi/xem-truoc`, payload);
+export const apDungThayDoi = (id, dongY) =>
+  apiPost("/api/manual/thay-doi/ap-dung", { id, dongY });
 // CHOT LICH cho ca mot hoc phan: ghi gio dang hien tren luoi thanh gio chinh
 // thuc VA ghim lai - giai lai khong dich duoc nua, sua tay/keo-tha bi chan.
 export const chotCourse = (courseId, payload) =>

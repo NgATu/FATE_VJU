@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { TriangleAlert } from "lucide-react";
+import { CalendarClock, TriangleAlert } from "lucide-react";
 import { useAppData } from "../../context/AppDataContext";
+import ThayDoiDialog from "./ThayDoiDialog";
 import SubmissionWindowGrid from "../submissions/SubmissionWindowGrid";
 import { FormRow } from "@/components/shared/form-row";
 import { Notice } from "@/components/shared/notice";
@@ -37,6 +38,7 @@ export default function TeacherEditDrawer({ data, teacher, classes = [], onClose
   const [form, setForm] = useState(teacher ? formFromTeacher(teacher) : emptyForm());
   const [typeTouched, setTypeTouched] = useState(Boolean(teacher));
   const [error, setError] = useState(null);
+  const [thayDoiOpen, setThayDoiOpen] = useState(false);
   const teacherKey = teacher?.id ?? "new";
 
   useEffect(() => {
@@ -211,6 +213,14 @@ export default function TeacherEditDrawer({ data, teacher, classes = [], onClose
             </div>
           </DrawerSection>
         </form>
+
+        {liveTeacher && classes.length > 0 && (
+          <Button type="button" variant="outline" className="w-full" onClick={() => setThayDoiOpen(true)}>
+            <CalendarClock className="size-4" />
+            Có thay đổi — tìm giờ mới cho các lớp đã xếp
+          </Button>
+        )}
+        {thayDoiOpen && <ThayDoiDialog teacher={liveTeacher} onClose={() => setThayDoiOpen(false)} />}
 
         {/* Khai gio cho MOI giang vien (ca co huu) va co TAC DUNG THAT: da khai
             thi chi xep trong khung do. Luoi con hien them cac o nguoi nay DANG

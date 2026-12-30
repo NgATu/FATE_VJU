@@ -71,7 +71,7 @@ def doi_slots_per_day(data, spd_moi):
             day, tiet0 = divmod(s["original_slot"], spd_cu)
             time_info = {"day": day, "period_start": tiet0 + 1,
                          "period_end": tiet0 + s["duration"]}
-        apply_section_time(data, sid, teacher, s["duration"], time_info)
+        apply_section_time(data, sid, teacher, s["duration"], time_info, s.get("nguon_gio"))
 
 
 def gop_manual_data(cu, moi):

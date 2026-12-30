@@ -15,6 +15,7 @@ import datetime
 import scheduler_core as sc
 from domain import bo_qua as bq
 from domain.hoc_chung import nhom_cua, thanh_vien
+from domain.nguon_gio import KHOA, co_gio_co_dinh, khong_xep_duoc, nguon_dang_hien
 from domain.pinning import ghim_gio_da_chot
 from state import STATE
 
@@ -211,21 +212,27 @@ def _slot_len_luoi(data, sid, slot_solver):
 
     Thu tu uu tien, tu manh den yeu:
       1. GHIM  - keo-tha sua tay, hoac gio vua go o form (ghim_theo_gio_form)
-      2. GIO CO DINH cua lop - con nguoi da chot, solver buoc phai theo
-      3. NGHIEM SOLVER - lop "de he thong tu xep", chi solver biet no o dau
+      2. NGHIEM SOLVER cua lop duoc xep lai (bo_ghim) - gio da luu cua no la gio cu
+      3. GIO CO DINH cua lop - con nguoi da chot, solver buoc phai theo
+      4. NGHIEM SOLVER - lop "de he thong tu xep", chi solver biet no o dau
     Dung thu tu ma _detect_move_conflict/chot.slot_dang_hien dang dung, chi khac
-    o cho (2) len truoc (3): gio con nguoi vua go phai thang mot nghiem cu.
+    o cho (3) len truoc (4): gio con nguoi vua go phai thang mot nghiem cu.
     """
     ov = STATE["overrides"].get(sid)
     if ov and ov.get("slot") is not None:
         return ov["slot"]
+    if sid in STATE["bo_ghim"]:
+        if sid in slot_solver:
+            return slot_solver[sid]
+        if khong_xep_duoc(sid):
+            return None
     s = data["sections"][sid]
-    if not s.get("time_assumed") and s.get("original_slot") is not None:
+    if co_gio_co_dinh(s):
         return s["original_slot"]
     return slot_solver.get(sid)
 
 
-def chot_hoc_phan_du_gio_tu_file(data, nguon=None):
+def chot_hoc_phan_du_gio_tu_file(data, nguon):
     """Danh dau DA CHOT LICH cho moi hoc phan ma MOI lop cua no deu co gio trong
     file. Tra ve so hoc phan vua chot.
 
@@ -234,7 +241,7 @@ def chot_hoc_phan_du_gio_tu_file(data, nguon=None):
     duoc ghim (ghim_gio_da_chot) - viec con thieu chi la NOI RA tren giao dien,
     de o "Da chot n/153 mon" khong bao 0 trong khi 246/343 lop da co gio chot.
 
-    Chi chot hoc phan DU gio: mot mon con lop chua co gio thi ban chinh thuc cua
+    Chi chot hoc phan ma moi lop deu mang gio KHOA dang ky, va DU gio: mot mon con lop chua co gio thi ban chinh thuc cua
     no chua hoan chinh, chot vao la sai nghia. `truoc` de rong tuong ung "moi lop
     von da co gio nay" - bo chot se tra dung ve gio trong file, khong ve "de he
     thong tu xep".
@@ -248,25 +255,31 @@ def chot_hoc_phan_du_gio_tu_file(data, nguon=None):
         hp = data.get("courses", {}).get(cid)
         if hp is None or hp.get("chot"):
             continue
-        if not ds or any(x.get("time_assumed") or x.get("original_slot") is None for x in ds):
+        if not ds or any(not co_gio_co_dinh(x) or x["nguon_gio"] != KHOA for x in ds):
             continue
         hp["chot"] = {
             "at": now, "by": "Nhập từ Excel",
-            "note": f"Giờ đã chốt sẵn trong {nguon}" if nguon else "Giờ đã chốt sẵn trong file",
+            "note": f"Giờ đã chốt sẵn trong {nguon}",
             "soLop": len(ds), "tuFile": True,
             "truoc": {str(x["id"]): {"day": x.get("day"), "periodStart": x.get("period_start"),
-                                     "periodEnd": x.get("period_end"), "timeAssumed": False}
+                                     "periodEnd": x.get("period_end"), "timeAssumed": False,
+                                     "nguonGio": KHOA}
                       for x in ds},
         }
         dem += 1
     return dem
 
 
-def dat_lich_ban_dau(data, nguon=None):
-    """Ghim gio da chot + danh dau hoc phan du gio la DA CHOT + dat lich ban dau
-    vao STATE (dung sau khi nap file)."""
-    ghim_gio_da_chot(data)
+def dat_lich_ban_dau(data, nguon):
+    """Sau khi NAP FILE: danh dau hoc phan du gio la DA CHOT roi dung luoi."""
     chot_hoc_phan_du_gio_tu_file(data, nguon)
+    dung_luoi_tu_gio_da_luu(data)
+
+
+def dung_luoi_tu_gio_da_luu(data):
+    """Ghim gio con nguoi dat va dat lich ban dau vao STATE. Khong chot gi them: mo lai
+    phan mem khong phai la mot lan cam ket gio voi giang vien."""
+    ghim_gio_da_chot(data)
     g, r = lich_ban_dau(data)
     attach_override_metadata(data, g, "GUEST")
     attach_override_metadata(data, r, "RESIDENT")
@@ -300,6 +313,7 @@ def attach_override_metadata(data, result, teacher_type):
             "reason": ov.get("reason"),
             "problem": ov.get("problem"),
             "pinFailed": sid not in placed_ids,
+            "nguonGio": nguon_dang_hien(data, sid),
         }
     result["overrides"] = out
     return result

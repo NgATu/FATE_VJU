@@ -15,6 +15,7 @@ from domain.excel_trung import bo_dong_nhap_trung
 from domain.merge import noi_slots_per_day
 from domain.sections import empty_manual_data, id_moi, validate_section_body
 from domain.teachers import dem_lai_so_gv, loai_gv, phan_tu
+from domain.nguon_gio import KHOA
 from domain.time_rules import apply_section_time
 from state import DAY_LABELS_VN
 
@@ -272,7 +273,7 @@ def build_manual_data_from_rows(rows):
             # dung nghia "nguoi that da xac nhan so tiet nay".
             data["sections"][sid]["duration_assumed"] = True
             so_tiet_doan.add(sid)
-        apply_section_time(data, sid, teacher, duration, time_info)
+        apply_section_time(data, sid, teacher, duration, time_info, KHOA)
 
     dem_lai_so_gv(data)
     data["num_time_assumed"] = sum(1 for s in data["sections"].values() if s.get("time_assumed"))

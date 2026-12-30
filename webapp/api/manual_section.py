@@ -7,9 +7,8 @@ from api.common import can_du_lieu, loi, tra_du_lieu
 from domain.chot import khoa_vi_da_chot
 from domain.hoc_chung import don_nhom_hong, kiem_tra_sua_lop
 from domain.luoi import dong_bo_ket_qua
-from domain.pinning import ghim_theo_gio_form, lan_gio_sang_nhom
+from domain.pinning import dat_gio_tu_form, lan_gio_sang_nhom
 from domain.sections import don_ma_lop_sau_xoa, id_moi, validate_section_body
-from domain.time_rules import apply_section_time
 from snapshot import save_snapshot
 from state import STATE
 
@@ -24,7 +23,7 @@ def api_manual_add_section(data):
     duration, cac field mirror 29 cot Excel.
     - room_type suy tu thCredits>0 -> LAB, nguoc lai LT.
     - Gio da CHOT (day+periodStart+periodEnd) -> submissions rut ve DUNG 1 slot
-      (xem time_rules.apply_section_time). Tick autoSchedule/de trong ca 3 ->
+      (xem pinning.dat_gio_tu_form). Tick autoSchedule/de trong ca 3 ->
       xep theo khung gio ranh da khai bao, chua ai khai thi tu do ca tuan."""
     body = request.get_json(force=True)
 
@@ -34,8 +33,7 @@ def api_manual_add_section(data):
 
     sid = id_moi(data["sections"])
     data["sections"][sid] = {"id": sid, **fields}
-    apply_section_time(data, sid, teacher, duration, time_info)
-    ghim_theo_gio_form(data, sid, time_info)
+    dat_gio_tu_form(data, sid, teacher, duration, time_info)
 
     # Lop moi co gio co dinh phai hien tren luoi Thoi khoa bieu NGAY - khong thi
     # giao vu them lop xong sang man TKB khong thay gi va tuong minh chua luu.
@@ -76,14 +74,13 @@ def api_manual_update_section(data, section_id):
         return loi(khoa, 409, locked=True)
 
     data["sections"][section_id].update(fields)
-    apply_section_time(data, section_id, teacher, duration, time_info)
-    ghim_theo_gio_form(data, section_id, time_info)
+    doi_gio = dat_gio_tu_form(data, section_id, teacher, duration, time_info)
     # HOC CHUNG la MOT buoi -> cac lop cung nhom phai sang dung gio moi.
     cung_nhom = lan_gio_sang_nhom(data, section_id, time_info)
 
-    # Gio/GV/hoc phan cua lop vua doi -> luoi Thoi khoa bieu phai theo. Truyen
-    # section_id vao bo_vi_tri_cu: gio vua go tay thang vi tri cu tren luoi.
-    dong_bo_ket_qua(data, [section_id, *cung_nhom])
+    # Gio/GV/hoc phan cua lop vua doi -> luoi Thoi khoa bieu phai theo. Gio vua go
+    # tay thang vi tri cu tren luoi; gio khong doi thi vi tri dang hien van dung.
+    dong_bo_ket_qua(data, [section_id, *cung_nhom] if doi_gio else [])
     save_snapshot()
     return tra_du_lieu(data)
 

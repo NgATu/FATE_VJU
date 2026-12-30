@@ -14,7 +14,8 @@ JSON" nhung mot cai chay sau MOI thao tac, cai kia chi o hai thoi diem.
 import json
 import os
 
-from domain.luoi import dat_lich_ban_dau
+from domain.luoi import dung_luoi_tu_gio_da_luu
+from domain.nguon_gio import bo_sung_cho_ban_cu
 from state import STATE
 
 SNAPSHOT_PATH = os.path.join(os.path.dirname(__file__), "manual_state_snapshot.json")
@@ -52,7 +53,7 @@ def load_snapshot():
             snap = json.load(f)
     except (OSError, json.JSONDecodeError):
         return
-    # Nap danh sach co huu TRUOC data: dat_lich_ban_dau() o cuoi ham doc
+    # Nap danh sach co huu TRUOC data: dung_luoi_tu_gio_da_luu() o cuoi ham doc
     # teacher_type, ma phan loai do phu thuoc danh sach nay.
     STATE["co_huu"] = snap.get("coHuu")
     data = snap.get("data")
@@ -62,9 +63,10 @@ def load_snapshot():
         if isinstance(data.get(key), dict):
             data[key] = {int(k): v for k, v in data[key].items()}
     data["forced_conflict_teacher_ids"] = set(data.get("forced_conflict_teacher_ids") or [])
+    bo_sung_cho_ban_cu(data)
     STATE["data"] = data
     STATE["extra"] = snap.get("extra")
     # Snapshot chi luu data/extra (ket qua giai khong luu - giai lai la ra). Nhung
     # LICH BAN DAU tu gio da chot thi dung lai duoc ngay, khong thi mo lai app la
     # man TKB trong tron du du lieu co day gio.
-    dat_lich_ban_dau(data)
+    dung_luoi_tu_gio_da_luu(data)

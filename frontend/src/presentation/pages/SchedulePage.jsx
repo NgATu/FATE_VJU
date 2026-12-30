@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Map as MapIcon, TriangleAlert, X } from "lucide-react";
+import { CalendarClock, Map as MapIcon, TriangleAlert, X } from "lucide-react";
 import { useAppData } from "../../context/AppDataContext";
 import { buildProblemInbox, filterProblemInbox } from "../../adapters/problemInbox";
 import { buildScheduleView, scopeLabel, SCOPE, DEFAULT_FILTER } from "../../adapters/scheduleView";
@@ -15,6 +15,7 @@ import WorkflowStrip from "../schedule/WorkflowStrip";
 import PhamViXepPanel from "../schedule/PhamViXepPanel";
 import ScheduleToolbar from "../schedule/ScheduleToolbar";
 import MoveReasonDialog from "../schedule/MoveReasonDialog";
+import ThayDoiDialog from "../manual/ThayDoiDialog";
 import SaveMoveDialog from "../schedule/SaveMoveDialog";
 import PendingMoveBanner from "../schedule/PendingMoveBanner";
 import { slotRangeLabel } from "../../adapters/crossConflictAnalysis";
@@ -63,6 +64,7 @@ export default function SchedulePage({ role, filter, onFilterChange }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [thayDoiOpen, setThayDoiOpen] = useState(false);
   const canEdit = role !== "viewer";
 
   useEffect(() => {
@@ -382,6 +384,18 @@ export default function SchedulePage({ role, filter, onFilterChange }) {
           {view.lessons.length}/{view.totalLessons} buổi đang hiện
           {view.problemCount > 0 && ` · ${view.problemCount} buổi có vấn đề`}
         </span>
+        {canEdit && selectedTeacher && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            // Nuoc keo-tha chua luu khong nam trong lich ma backend dang tinh.
+            onClick={() => { cancelPendingMove(); setThayDoiOpen(true); }}
+          >
+            <CalendarClock className="size-4" />
+            Có thay đổi
+          </Button>
+        )}
       </div>
 
       <PendingMoveBanner
@@ -546,6 +560,10 @@ export default function SchedulePage({ role, filter, onFilterChange }) {
         onCancel={() => setSaveConfirmOpen(false)}
         onConfirm={handleConfirmSave}
       />
+
+      {thayDoiOpen && selectedTeacher && (
+        <ThayDoiDialog teacher={selectedTeacher} onClose={() => setThayDoiOpen(false)} />
+      )}
 
       <MoveReasonDialog
         pending={moveDialog}

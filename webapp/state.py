@@ -44,6 +44,8 @@ STATE = {
     # MOC HOAN TAC cho nut "Huy thay doi" o man Thoi khoa bieu: ban chup toan bo
     # trang thai tai lan LUU gan nhat (va lan nap file dau tien). Xem domain/hoan_tac.py.
     "moc_hoan_tac": None,
+    # Phuong an dang XEM TRUOC cho mot thay doi dot xuat - xem domain/thay_doi.py.
+    "thay_doi": None,
 }
 
 
@@ -66,3 +68,4 @@ def reset_ket_qua():
     # Pham vi tro toi ten CTDT/Khoa cua BO CU - bo moi co the khong con chuong
     # trinh do, giu lai la lan giai sau ra 0 lop ma khong hieu vi sao.
     STATE["pham_vi"] = None
+    STATE["thay_doi"] = None

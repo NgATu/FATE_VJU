@@ -11,6 +11,7 @@ import scheduler_core as sc
 from domain import bo_qua
 from domain.chot import khoa_vi_da_chot
 from domain.hoc_chung import nhom_cua
+from domain.nguon_gio import nguon_dang_hien
 from domain.programs import KHOA_SPLIT_RE, tach_phan
 from domain.teachers import co_huu_theo_danh_sach
 from state import DAY_LABELS_VN, STATE
@@ -135,6 +136,8 @@ def build_classes_list(data):
             "expectedStudents": s.get("expected_students"),
             "day": day, "periodStart": p_start, "periodEnd": p_end,
             "timeAssumed": time_assumed, "timeLabel": time_label,
+            # Ai dat gio nay: KHOA / TAY / MAY (xem domain/nguon_gio.py). None = chua co gio.
+            "nguonGio": None if time_assumed else nguon_dang_hien(data, sid),
             # Gio dang hien la do giao vu keo-tha dat, khong phai gio goc trong
             # du lieu - de man hinh noi ro thay vi im lang doi mot con so.
             "timeFromOverride": bool(ov and ov.get("slot") is not None),

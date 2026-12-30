@@ -161,6 +161,11 @@ const GLOSSARY = [
     def: 'Khi kéo-thả sửa tay một buổi học, hệ thống lưu lại lựa chọn đó như một ràng buộc riêng. Lần giải lại sau đó vẫn giữ nguyên buổi đã ghim, không bị thuật toán xếp đè lên.',
   },
   {
+    term: 'Nguồn giờ',
+    tone: 'blue',
+    def: 'Mỗi lớp có giờ thuộc một trong ba loại: "Khoa đăng ký" (đọc từ file Excel), "Người dùng ghim" (kéo-thả, gõ vào form hoặc chốt học phần) và "Máy xếp". Giải lại chỉ được đổi giờ "Máy xếp", kể cả sau khi lưu và mở lại phần mềm.',
+  },
+  {
     term: 'Nhập 2 bước',
     tone: 'emerald',
     def: 'Quy trình nhập Excel tách rời bước đọc/xem trước (không ghi gì) và bước xác nhận nạp (xóa dữ liệu cũ, ghi dữ liệu mới, không hoàn tác).',
@@ -230,8 +235,8 @@ const FAQ = [
     a: 'Vào "Chuẩn bị dữ liệu → Học phần", xử lý hết mục "Chưa phân công giảng viên" (chọn người thật thay cho chỗ trống) và "Có giảng viên, chưa khai giờ" (bấm "Nhập giờ"). Hệ thống chặn giải cho tới khi xong cả hai, để không xếp theo giờ giả định.',
   },
   {
-    q: 'Sửa tay một buổi xong, giải lại thì bị mất thay đổi?',
-    a: 'Sửa tay qua kéo-thả cần tạo "ghim" mới được giữ khi giải lại. Nếu sửa bằng cách khác (ví dụ sửa trực tiếp trong "Dữ liệu học phần") thì không có cơ chế ghim, cần giải lại từ đầu.',
+    q: 'Giảng viên báo bận thêm hoặc muốn dồn lịch sau khi đã xếp xong?',
+    a: 'Vào "Chuẩn bị dữ liệu → Giảng viên", bấm "Có thay đổi" ở dòng của người đó, bỏ ngày không dạy được hoặc chọn số ngày tối đa rồi bấm "Xem trước". Bảng hiện lớp nào đổi giờ và ai bị ảnh hưởng; giờ khoa đăng ký hoặc người dùng ghim phải tích "Đồng ý đổi". Bấm "Huỷ thay đổi" ở màn Thời khoá biểu để quay về lịch trước đó.',
   },
   {
     q: 'Có hoàn tác được sau khi nhập Excel không?',
